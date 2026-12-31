@@ -24,6 +24,9 @@
     .PARAMETER Table
     Specifies the table to which content will be added.
 
+    .PARAMETER ColumnWidths
+    Maps zero-based email table columns to their CSS and HTML widths.
+
     .EXAMPLE
     Add-TableContent -ContentRows $rows -ContentStyle $styles -ContentTop $topContent -ContentFormattingInline $formatting -HeaderNames $headers -Table $table
     Adds content to a table with the specified content rows, styles, top content, formatting, headers, and table.
@@ -36,111 +39,14 @@
         [System.Collections.Generic.List[PSCUstomObject]] $ContentTop,
         [System.Collections.Generic.List[PSCUstomObject]] $ContentFormattingInline,
         [string[]] $HeaderNames,
-        [Array] $Table
+        [Array] $Table,
+        [Array] $SourceRows,
+        [hashtable] $ColumnWidths
     )
 
-    # This converts inline conditonal formatting into style. It's intensive because it actually scans whole Table
-    # During scan it tries to match things and when it finds a match it prepares it for ContentStyling feature
-    if ($ContentFormattingInline.Count -gt 0) {
-        [Array] $AddStyles = for ($RowCount = 1; $RowCount -lt $Table.Count; $RowCount++) {
-            [string[]] $RowData = $Table[$RowCount] -replace '</td></tr>' -replace '<tr><td>' -split '</td><td>'
-            foreach ($ConditionalFormatting in $ContentFormattingInline) {
-                $Pass = $false
-                if ($ConditionalFormatting.ConditionType -eq 'Condition') {
-                    $ColumnIndexHeader = [array]::indexof($HeaderNames.ToUpper(), $($ConditionalFormatting.Name).ToUpper())
-                    for ($ColumnCount = 0; $ColumnCount -lt $RowData.Count; $ColumnCount++) {
-                        #Write-Color "1ColumnCount $ColumnCount / $RowCount"
-                        if ($ColumnIndexHeader -eq $ColumnCount) {
-                            $Pass = New-TableConditionalFormattingInline -HeaderNames $HeaderNames -ColumnIndexHeader $ColumnIndexHeader -RowCount $RowCount -ColumnCount $ColumnCount -RowData $RowData -ConditionalFormatting $ConditionalFormatting
-                            break
-                        }
-                    }
-                } else {
-                    [Array] $IsConditionTrue = foreach ($SubCondition in $ConditionalFormatting.Conditions.Output) {
-                        $ColumnIndexHeader = [array]::indexof($HeaderNames.ToUpper(), $($SubCondition.Name).ToUpper())
-                        for ($ColumnCount = 0; $ColumnCount -lt $RowData.Count; $ColumnCount++) {
-                            #Write-Color "2ColumnCount $ColumnCount / $RowCount"
-                            if ($ColumnIndexHeader -eq $ColumnCount) {
-                                New-TableConditionalFormattingInline -HeaderNames $HeaderNames -ColumnIndexHeader $ColumnIndexHeader -RowCount $RowCount -ColumnCount $ColumnCount -RowData $RowData -ConditionalFormatting $SubCondition
-                            }
-                        }
-                    }
-                    if ($ConditionalFormatting.Logic -eq 'AND') {
-                        if ($IsConditionTrue -contains $true -and $IsConditionTrue -notcontains $false) {
-                            $Pass = $true
-                        }
-                    } elseif ($ConditionalFormatting.Logic -eq 'OR') {
-                        if ($IsConditionTrue -contains $true) {
-                            $Pass = $true
-                        }
-                    } elseif ($ConditionalFormatting.Logic -eq 'NONE') {
-                        if ($IsConditionTrue -contains $false -and $IsConditionTrue -notcontains $true) {
-                            $Pass = $true
-                        }
-                    }
-                }
-                if ($Pass) {
-                    # If we want to make conditional formatting for row it requires a bit diff approach
-                    if ($ConditionalFormatting.Row) {
-                        for ($i = 0; $i -lt $RowData.Count; $i++) {
-                            [PSCustomObject]@{
-                                RowIndex    = $RowCount
-                                ColumnIndex = ($i + 1)  # Since it's 0 based index and we count from 1 we need to add 1
-                                Style       = $ConditionalFormatting.Style
-                            }
-                        }
-                    } elseif ($ConditionalFormatting.HighlightHeaders) {
-                        foreach ($Name in $ConditionalFormatting.HighlightHeaders) {
-                            $ColumnIndexHighlight = [array]::indexof($HeaderNames.ToUpper(), $($Name).ToUpper())
-                            [PSCustomObject]@{
-                                RowIndex    = $RowCount
-                                ColumnIndex = ($ColumnIndexHighlight + 1) # Since it's 0 based index and we count from 1 we need to add 1
-                                Style       = $ConditionalFormatting.Style
-                            }
-                        }
-                    } else {
-                        [PSCustomObject]@{
-                            RowIndex    = $RowCount
-                            ColumnIndex = ($ColumnIndexHeader + 1)  # Since it's 0 based index and we count from 1 we need to add 1
-                            Style       = $ConditionalFormatting.Style
-                        }
-                    }
-                } else {
-                    if ($ConditionalFormatting.FailStyle.Keys.Count -gt 0) {
-                        if ($ConditionalFormatting.Row) {
-                            for ($i = 0; $i -lt $RowData.Count; $i++) {
-                                [PSCustomObject]@{
-                                    RowIndex    = $RowCount
-                                    ColumnIndex = ($i + 1)  # Since it's 0 based index and we count from 1 we need to add 1
-                                    Style       = $ConditionalFormatting.FailStyle
-                                }
-                            }
-                        } elseif ($ConditionalFormatting.HighlightHeaders) {
-                            foreach ($Name in $ConditionalFormatting.HighlightHeaders) {
-                                $ColumnIndexHighlight = [array]::indexof($HeaderNames.ToUpper(), $($Name).ToUpper())
-                                [PSCustomObject]@{
-                                    RowIndex    = $RowCount
-                                    ColumnIndex = ($ColumnIndexHighlight + 1) # Since it's 0 based index and we count from 1 we need to add 1
-                                    Style       = $ConditionalFormatting.FailStyle
-                                }
-                            }
-                        } else {
-                            [PSCustomObject]@{
-                                RowIndex    = $RowCount
-                                ColumnIndex = ($ColumnIndexHeader + 1)  # Since it's 0 based index and we count from 1 we need to add 1
-                                Style       = $ConditionalFormatting.FailStyle
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        # This makes conditional forwarding a ContentStyle
-        foreach ($Style in $AddStyles) {
-            $ContentStyle.Add($Style)
-        }
+    foreach ($Style in (Get-TableInlineStyles -Table $Table -HeaderNames $HeaderNames -SourceRows $SourceRows -Conditions $ContentFormattingInline)) {
+        $ContentStyle.Add($Style)
     }
-
     # Prepopulate hashtable with rows
     $TableRows = @{ }
     if ($ContentStyle) {
@@ -238,54 +144,31 @@
         # No conditional formatting we can process just styling since we don't need values
         # We have column index and row index and that's enough
         # In case of conditional formatting it's different as it works on values
-        if ($TableRows[$RowCount]) {
+        if ($TableRows[$RowCount] -or ($RowCount -gt 0 -and $ColumnWidths.Count -gt 0)) {
             [string[]] $RowData = $Table[$RowCount] -replace '</td></tr>' -replace '<tr><td>' -split '</td><td>'
             New-HTMLTag -Tag 'tr' {
                 for ($ColumnCount = 0; $ColumnCount -lt $RowData.Count; $ColumnCount++) {
-                    if ($TableRows[$RowCount][$ColumnCount]) {
-                        if (-not $TableRows[$RowCount][$ColumnCount]['Remove']) {
-                            if ($TableRows[$RowCount][$ColumnCount]['Text']) {
-                                New-HTMLTag -Tag 'td' -Value { $TableRows[$RowCount][$ColumnCount]['Text'] } -Attributes @{
-                                    style   = $TableRows[$RowCount][$ColumnCount]['Style']
-                                    colspan = if ($TableRows[$RowCount][$ColumnCount]['ColSpan'] -gt 1) { $TableRows[$RowCount][$ColumnCount]['ColSpan'] } else { }
-                                    rowspan = if ($TableRows[$RowCount][$ColumnCount]['RowSpan'] -gt 1) { $TableRows[$RowCount][$ColumnCount]['RowSpan'] } else { }
-                                }
-
-                                # Version 1 - Alternative version to workaround DataTables.NET
-                                # New-HTMLTag -Tag 'td' -Value { $TableRows[$RowCount][$ColumnCount]['Text'] } -Attributes @{
-                                #    style   = $TableRows[$RowCount][$ColumnCount]['Style']
-                                # }
-
-                            } else {
-                                New-HTMLTag -Tag 'td' -Value { $RowData[$ColumnCount] } -Attributes @{
-                                    style = $TableRows[$RowCount][$ColumnCount]['Style']
-                                }
-                            }
-                        } else {
-                            # RowSpan/ColSpan doesn't work in DataTables.net for content.
-                            # This means that this functionality is only good for Non-JS.
-                            # Normally you would just remove TD/TD and everything shopuld work
-                            # And it does work but only for NON-JS solution
-
-                            # Version 1
-                            # Alternative Approach - this assumes the text will be zeroed
-                            # From visibility side it will look like an empty cells
-                            # However content will be stored only in first cell.
-                            # requires removal of colspan/rowspan
-
-                            # New-HTMLTag -Tag 'td' -Value { '' } -Attributes @{
-                            #    style = $TableRows[$RowCount][$ColumnCount]['Style']
-                            # }
-
-                            # Version 2
-                            # Below code was suggested as a workaround - it doesn't wrok
-                            # New-HTMLTag -Tag 'td' -Value { }  -Attributes @{
-                            #     style = "display: none;"
-                            # }
-                        }
-                    } else {
-                        New-HTMLTag -Tag 'td' -Value { $RowData[$ColumnCount] }
+                    $Cell = if ($TableRows[$RowCount]) { $TableRows[$RowCount][$ColumnCount] }
+                    if ($Cell -and $Cell['Remove']) {
+                        continue
                     }
+                    $CellValue = $RowData[$ColumnCount]
+                    $Attributes = @{ style = $Cell.Style }
+                    if ($Cell.Text) {
+                        $CellValue = $Cell.Text
+                        if ($Cell.ColSpan -gt 1) { $Attributes.colspan = $Cell.ColSpan }
+                        if ($Cell.RowSpan -gt 1) { $Attributes.rowspan = $Cell.RowSpan }
+                    }
+                    if ($ColumnWidths -and $ColumnWidths.ContainsKey($ColumnCount) -and -not $Attributes.colspan) {
+                        $Width = $ColumnWidths[$ColumnCount]
+                        $Style = [ordered]@{ width = $Width.Css }
+                        foreach ($Key in $Cell.Style.Keys) {
+                            $Style[$Key] = $Cell.Style[$Key]
+                        }
+                        $Attributes.style = $Style
+                        $Attributes.width = $Width.Html
+                    }
+                    New-HTMLTag -Tag 'td' -Value { $CellValue } -Attributes $Attributes
                 }
             }
         } else {

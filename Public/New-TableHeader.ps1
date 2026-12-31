@@ -40,6 +40,12 @@
     .PARAMETER Alignment
     Specifies the alignment of the table header.
 
+    .PARAMETER TitleAlignment
+    Overrides alignment for a merged or full-row title.
+
+    .PARAMETER NamesAlignment
+    Aligns the individual column names independently of a merged title.
+
     .PARAMETER TextDecoration
     Specifies the text decoration of the table header.
 
@@ -48,6 +54,15 @@
 
     .PARAMETER Direction
     Specifies the text direction of the table header.
+
+    .PARAMETER BorderStyle
+    Specifies the CSS border style for matching header cells.
+
+    .PARAMETER BorderWidth
+    Specifies the CSS border width for matching header cells.
+
+    .PARAMETER BorderColor
+    Specifies the CSS border color for matching header cells.
 
     .PARAMETER AddRow
     Switch parameter to add an additional row to the table header.
@@ -72,9 +87,14 @@
         [ValidateSet('normal', 'small-caps')][string] $FontVariant,
         [string] $FontFamily,
         [ValidateSet('left', 'center', 'right', 'justify')][string] $Alignment,
+        [ValidateSet('left', 'center', 'right', 'justify')][string] $TitleAlignment,
+        [ValidateSet('left', 'center', 'right', 'justify')][string] $NamesAlignment,
         [ValidateSet('none', 'line-through', 'overline', 'underline')][string] $TextDecoration,
         [ValidateSet('uppercase', 'lowercase', 'capitalize')][string] $TextTransform,
-        [ValidateSet('rtl')][string] $Direction,
+        [ValidateSet('rtl', 'ltr')][string] $Direction,
+        [ValidateSet('none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset')][string] $BorderStyle,
+        [object] $BorderWidth,
+        [string] $BorderColor,
         [switch] $AddRow,
         [int] $ColumnCount,
         [ValidateSet(
@@ -128,8 +148,13 @@
         TextDecoration  = $TextDecoration
         TextTransform   = $TextTransform
         Direction       = $Direction
+        BorderStyle     = $BorderStyle
+        BorderWidth     = $BorderWidth
+        BorderColor     = $BorderColor
     }
     Remove-EmptyValue -Hashtable $Style
+    if ($Title -and $TitleAlignment) { $Style.Alignment = $TitleAlignment }
+    elseif (-not $Title -and $NamesAlignment) { $Style.Alignment = $NamesAlignment }
 
     if (($AddRow -and $Title) -or ($Title -and -not $Names)) {
         $Type = 'TableHeaderFullRow'
@@ -151,6 +176,7 @@
             ResponsiveOperations = $ResponsiveOperations
             Title                = $Title
             Style                = ConvertTo-HTMLStyle @Style
+            NamesStyle           = if ($NamesAlignment) { @{ 'text-align' = $NamesAlignment } } else { @{} }
             ColumnCount          = $ColumnCount
         }
     }

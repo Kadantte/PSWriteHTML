@@ -4,6 +4,34 @@
 Unfortunetly some code is very old, some code doesn't serve it's purpose anymore, and requires heavy changes that may have an impact on already deployed code.
 Please make sure to read changes before updating, as we're undergoing some breaking changes.
 
+## Unreleased
+
+- Add a responsive, script-free SVG gauge with `New-HTMLGauge`.
+- Expand the current page's branch in sidebar navigation and mark the active link.
+- Cap the Search Panes popup width on wide reports.
+- Support an optional image background and a title in timeline tooltips.
+- Scale charts to the available page width when printing so the right edge is not clipped.
+- Keep bar labels aligned with their bars when a chart also contains lines.
+- Set the default chart text and background colors with New-HTMLChart -TextColor and -BackgroundColor.
+- Apply table styles to email and simplified tables, and write email column widths directly on cells as well as columns.
+
+- Allow EmailLayout -Width to set the outer email table width while preserving the full-width default.
+- Write EmailLayoutColumn widths to both inline CSS and supported HTML width attributes.
+- Honor New-ChartLegend -ItemMarginVertical when no horizontal margin is supplied, including zero.
+- Preserve zero, negative, fractional and large X-axis bounds, including timeline limits at or before the Unix epoch.
+- Accept existing file attachments directly on Email with Attachment, EmailAttachment or Attachments, alongside nested and self attachments.
+- Allow New-TableRowGrouping -Collapsed to start groups collapsed while retaining independent state across filtering and redraws.
+- Keep section Show/Hide controls working in embedded reports with nonce-based script policies, for Online and offline reports.
+- Apply table word breaking through valid CSS and allow the first column to wrap when WordBreak is selected.
+
+## 1.45.0
+
+- Keep the navigation update self-contained by embedding helper functions instead of requiring a separate PSSharedGoods installation.
+
+## 1.44.0
+
+- Keep all top navigation menus reachable on smaller screens and embedded reports, with an automatic drawer and scrollable dropdowns.
+
 ## 1.36.0
 ### What's new
 - Improvements to null handlings in New-HTMLTable

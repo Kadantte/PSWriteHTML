@@ -1,9 +1,9 @@
 # PSWriteHTML - PowerShell Module
 
 <p align="center">
-  <a href="https://dev.azure.com/evotecpl/PSWriteHTML/_build/latest?definitionId=3"><img src="https://img.shields.io/azure-devops/build/evotecpl/a5ce5d3e-9ae2-49a0-9905-53eb41205fc9/7?label=Azure%20Pipelines&style=flat-square"></a>
+  <a href="https://github.com/EvotecIT/PSWriteHTML/actions/workflows/powershell-tests.yml"><img src="https://github.com/EvotecIT/PSWriteHTML/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://www.powershellgallery.com/packages/PSWriteHTML"><img src="https://img.shields.io/powershellgallery/v/PSWriteHTML.svg?style=flat-square"></a>
-  <a href="https://www.powershellgallery.com/packages/PSWriteHTML"><img src="https://img.shields.io/powershellgallery/vpre/PSWriteHTML.svg?label=powershell%20gallery%20preview&colorB=yellow&style=flat-square"></a>
+  <a href="https://www.powershellgallery.com/packages/PSWriteHTML"><img src="https://img.shields.io/powershellgallery/v/PSWriteHTML.svg?label=powershell%20gallery%20preview&colorB=yellow&style=flat-square&include_prereleases"></a>
   <a href="https://github.com/EvotecIT/PSWriteHTML"><img src="https://img.shields.io/github/license/EvotecIT/PSWriteHTML.svg?style=flat-square"></a>
 </p>
 
@@ -66,6 +66,33 @@ Dependencies: **PSSharedGoods**, **PSWriteColor** and **Connectimo** are only us
 - 🔗 [Active Directory DHCP Report to HTML or EMAIL with zero HTML knowledge](https://evotec.xyz/active-directory-dhcp-report-to-html-or-email-with-zero-html-knowledge/)
 - 🔗 [Creating Office 365 Migration Diagram with PowerShell](https://evotec.xyz/creating-office-365-migration-diagram-with-powershell/)
 - 🔗 [Advanced HTML reporting using PowerShell](https://evotec.xyz/advanced-html-reporting-using-powershell/)
+
+## Table exports and portable Markdown
+
+Use `-ExportScope Filtered` to export every matching row even when some rows are selected. `All` exports the complete table, `Selected` exports selected matching rows, and the default `Automatic` retains DataTables' selection and filtering behavior.
+
+```powershell
+New-HTML -FilePath './report.html' {
+    New-HTMLTable -DataTable $Rows -Filtering -FilteringLocation Top -ExportScope Filtered {
+        New-TableButtonExcel -TextColumns 'AccountNumber', 'EmployeeId'
+        New-TableButtonCSV
+    }
+}
+```
+
+Excel exports keep numeric values with more than 15 significant digits as text. `-TextColumns` also preserves shorter identifiers as text while other numeric columns remain available for calculations. CSV exports quote fields and prefix formula-like text with an apostrophe; ordinary negative numbers retain their values. Use `New-TableButtonCSV -RawData` when a programmatic consumer needs the original formula-like text.
+
+Each `New-TableRowGrouping` adds a grouping level in declaration order. Inline table conditions can use helper properties excluded from the displayed table with `-ExcludeProperty`. `New-TableHeader -TitleAlignment center -NamesAlignment right` sets merged-title and column-name alignment independently. `-SearchPaneColumns` limits enabled search panes to named columns.
+
+`New-HTMLMarkdown -FilePath './notes/readme.md'` embeds relative local images from the Markdown source directory so the HTML can be moved to another folder. `-ImageBase` supplies a directory for content provided directly, and `-EmbedImages $false` retains relative references. Embedding stays within the specified source directory and skips symbolic links.
+
+For smaller reports, select only the buttons needed with `-Buttons csvHtml5`, or use `-HideButtons`. Offline reports embed the assets required by those capabilities.
+
+## Top navigation on smaller screens
+
+`New-HTMLNavTop` keeps the horizontal menu while its groups and logo fit. When the available width shrinks, the navigation button opens a scrollable drawer containing every group. Long dropdowns and nested menus stay inside the viewport, including when a report is embedded in a frame. Enter or Space opens a focused menu heading; Escape closes it.
+
+Existing menu definitions use this behavior automatically. Regenerate existing HTML reports to include the updated navigation assets.
 
 ## Changelog
 

@@ -15,7 +15,7 @@
     param(
 
     )
-    $ConfigurationURL = 'https://cdn.jsdelivr.net/gh/evotecit/cdn@0.0.30'
+    $ConfigurationURL = 'https://cdn.jsdelivr.net/gh/evotecit/cdn@0.0.31'
     $Configuration = [ordered] @{
         Features = [ordered] @{
             Inject                      = @{
@@ -571,6 +571,10 @@
                         "$PSScriptRoot\..\Resources\JS\apexcharts.min.js"
                     )
                 }
+                HeaderAlways = @{
+                    Css = "$PSScriptRoot\..\Resources\CSS\apexchartsPrint.css"
+                    Js  = "$PSScriptRoot\..\Resources\JS\apexchartsPrint.js"
+                }
                 Default = $true
                 Email   = $false
             }
@@ -959,14 +963,17 @@
                 Email   = $false
             }
             DataTablesConditions        = @{
-                Comment      = 'DataTables Conditions'
-                FooterAlways = @{
-                    JS = @(
-                        "$PSScriptRoot\..\Resources\JS\dataTables.conditions.js"
+                Comment = 'DataTables Conditions'
+                Header  = @{
+                    JsLink = @(
+                        "https://cdn.jsdelivr.net/npm/@evotecit/htmlextensions@0.1.12/dist/datatables.columnHighlighter.js"
+                    )
+                    JS     = @(
+                        "$PSScriptRoot\..\Resources\JS\dataTables.columnHighlighter.js"
                     )
                 }
-                Default      = $true
-                Email        = $false
+                Default = $true
+                Email   = $false
             }
             DataTablesColReorder        = @{
                 Comment = 'DataTables ColReorder Features'
@@ -1071,6 +1078,24 @@
                 }
                 Default = $true
                 Email   = $false
+            }
+            DataTablesFooterScrollbar   = @{
+                Comment      = 'DataTables Fixed Footer Scrollbar'
+                HeaderAlways = @{
+                    Js  = "$PSScriptRoot\..\Resources\JS\dataTables.footerScrollbar.js"
+                    Css = "$PSScriptRoot\..\Resources\CSS\dataTables.footerScrollbar.css"
+                }
+                Default      = $true
+                Email        = $false
+            }
+            DataTablesResponsiveModal   = @{
+                Comment      = 'DataTables Responsive Details Modal'
+                HeaderAlways = @{
+                    Js  = "$PSScriptRoot\..\Resources\JS\dataTables.responsiveModal.js"
+                    Css = "$PSScriptRoot\..\Resources\CSS\dataTables.responsiveModal.css"
+                }
+                Default      = $true
+                Email        = $false
             }
             DataTablesResponsive        = @{
                 Comment = 'DataTables Responsive Features'
@@ -1286,6 +1311,10 @@
                             'margin-top'    = '10px !important'
                             'margin-bottom' = '10px !important'
                         }
+                        'div.dt-button-collection:has(.dtsp-panesContainer)' = @{
+                            'max-width' = 'min(900px, 100%)'
+                            'box-sizing' = 'border-box'
+                        }
                     }
                 }
                 Default      = $true
@@ -1326,7 +1355,8 @@
             DataTablesSimplify          = @{
                 Comment      = 'DataTables (not really) - Simplified'
                 HeaderAlways = @{
-                    Css = "$PSScriptRoot\..\Resources\CSS\datatables.simplify.css"
+                    Css       = "$PSScriptRoot\..\Resources\CSS\datatables.simplify.css"
+                    CssInline = @{ }
                 }
                 Default      = $true
                 Email        = $true
@@ -1381,12 +1411,8 @@
             HideSection                 = [ordered] @{
                 Comment      = 'Hide Section Code'
                 Internal     = $true
-                Header       = @{
-                    JSLink = "$($ConfigurationURL)/JS/hideSection.min.js"
-                    JS     = "$PSScriptRoot\..\Resources\JS\hideSection.js"
-                }
                 HeaderAlways = [ordered] @{
-                    #JS        = "$PSScriptRoot\..\Resources\JS\hideSection.js"
+                    JS        = "$PSScriptRoot\..\Resources\JS\HideSection.js"
                     CssInline = [ordered] @{
                         '.sectionHide' = @{ # fixes problem with hiding section that are collapsing left/right
                             'width'     = 'auto'
@@ -1941,20 +1967,29 @@
                 Default = $true
                 Email   = $false
             }
+            VisNetworkGroups            = @{
+                Comment      = 'VIS Network Diagram Groups'
+                HeaderAlways = @{
+                    Js  = "$PSScriptRoot\..\Resources\JS\vis-network.groups.js"
+                    Css = "$PSScriptRoot\..\Resources\CSS\vis-network.groups.css"
+                }
+                Default      = $true
+                Email        = $false
+            }
             VisNetworkLoad              = [ordered] @{
-                Comment = 'VIS Network Load'
-                Header  = @{
-                    JSLink = "$($ConfigurationURL)/JS/vis-network.loadingbar.min.js"
+                Comment      = 'VIS Network Load'
+                HeaderAlways = @{
                     JS     = "$PSScriptRoot\..\Resources\JS\vis-network.loadingbar.js"
                 }
-                Default = $true
-                Email   = $false
+                Default      = $true
+                Email        = $false
             }
             VisNetworkFind              = [ordered] @{
                 Comment = 'VIS Network Find'
+                HeaderAlways = @{
+                    JS = "$PSScriptRoot\..\Resources\JS\vis-network.find.js"
+                }
                 Header  = @{
-                    JSLink  = "$($ConfigurationURL)/JS/vis-network.find.min.js"
-                    JS      = "$PSScriptRoot\..\Resources\JS\vis-network.find.js"
                     Css     = "$PSScriptRoot\..\Resources\CSS\vis-network.find.css"
                     CssLink = "$($ConfigurationURL)/CSS/vis-network.find.min.css"
                 }
@@ -2198,5 +2233,3 @@
 # 'JSXSS'
 # 'Mermaid'
 # )
-# Import-Module "C:\Support\GitHub\PSWriteHTML.Helper\PSWriteHTML.Helper.psd1" -Force
-# Save-HTMLResource -Configuration $Configuration -Keys $Keys -PathToSave 'C:\Support\GitHub\PSWriteHTML\Resources\CSS' -Verbose
